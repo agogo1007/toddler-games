@@ -3,9 +3,14 @@
 
   var WORD_CLIP = {
     cat: 'w_cat', dog: 'w_dog', rooster: 'w_rooster', duck: 'w_duck',
-    duckling: 'w_duckling', sheep: 'w_sheep', elephant: 'w_elephant'
+    duckling: 'w_duckling', sheep: 'w_sheep', elephant: 'w_elephant',
+    rabbit: 'w_rabbit', cow: 'w_cow', horse: 'w_horse', lion: 'w_lion',
+    monkey: 'w_monkey', giraffe: 'w_giraffe', turtle: 'w_turtle',
+    frog: 'w_frog', fish: 'w_fish', bird: 'w_bird', butterfly: 'w_butterfly'
   };
-  var ANIMALS = ['cat', 'dog', 'rooster', 'duck', 'duckling', 'sheep', 'elephant'];
+  var ANIMALS = ['cat', 'dog', 'rooster', 'duck', 'duckling', 'sheep', 'elephant',
+    'rabbit', 'cow', 'horse', 'lion', 'monkey', 'giraffe', 'turtle',
+    'frog', 'fish', 'bird', 'butterfly'];
 
   var S = {
     lang: localStorage.getItem('al3abi_lang') || 'ar',
@@ -208,19 +213,31 @@
         } else {
           animalEl.style.opacity = '0';
         }
-      }, 480);
+      }, 420);
       sent++;
       AUDIO.stopAll();
-      AUDIO.say(WORD_CLIP[name]);
-      var pause = 900;
-      if (S.lang === 'ar') {
-        setTimeout(function () { AUDIO.say(nextPraise()); }, 1000);
-        pause = 2200;
+
+      /* One clip at a time: the name finishes, then the praise finishes,
+         and only then does the next animal come in. Nothing is cut off. */
+      var landedAt = Date.now();
+      function nextRound() {
+        var wait = Math.max(0, 900 - (Date.now() - landedAt));
+        setTimeout(function () { spawn(); busy = false; }, wait);
       }
-      setTimeout(function () {
-        spawn();
-        busy = false;
-      }, pause);
+      function praise() {
+        var key = (S.lang === 'ar') ? nextPraise() : null;
+        if (key && AUDIO.has(key)) {
+          AUDIO.play(key, function () { setTimeout(nextRound, 280); });
+        } else {
+          setTimeout(nextRound, 700);
+        }
+      }
+      var nameKey = WORD_CLIP[name];
+      if (nameKey && AUDIO.has(nameKey)) {
+        AUDIO.play(nameKey, function () { setTimeout(praise, 180); });
+      } else {
+        setTimeout(praise, 550);
+      }
     }
 
     if (anim && anim.finished) {
