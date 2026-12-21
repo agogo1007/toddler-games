@@ -29,13 +29,65 @@
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
+  /* ---------- input: any touch, not just a clean tap ---------- */
+  var tapHandlers = new WeakMap();
   function onTap(node, fn) {
-    node.addEventListener('pointerdown', function (e) {
-      if (e.button && e.button !== 0) return;
-      e.preventDefault();
-      fn(e);
-    }, { passive: false });
+    node.setAttribute('data-tap', '1');
+    tapHandlers.set(node, fn);
   }
+  function targetAt(x, y) {
+    var el = document.elementFromPoint(x, y);
+    if (!el || !el.closest) return null;
+    return el.closest('[data-tap]');
+  }
+  function fireTap(node, ev) {
+    var fn = tapHandlers.get(node);
+    if (fn) fn(ev);
+  }
+  var lastTouchAt = 0, gestureActive = false;
+
+  // Touch first: the first finger of a gesture acts, every other finger is ignored,
+  // and nothing is cancelled, so a whole-hand slap still lands.
+  document.addEventListener('touchstart', function (e) {
+    if (gestureActive) return;
+    gestureActive = true;
+    lastTouchAt = (window.performance && performance.now) ? performance.now() : Date.now();
+    var t = e.changedTouches && e.changedTouches[0];
+    if (!t) return;
+    var node = targetAt(t.clientX, t.clientY);
+    if (node) {
+      e.preventDefault();
+      fireTap(node, e);
+    }
+  }, { passive: false });
+  function touchEnded(e) {
+    if (!e.touches || e.touches.length === 0) gestureActive = false;
+  }
+  document.addEventListener('touchend', touchEnded, { passive: true });
+  document.addEventListener('touchcancel', touchEnded, { passive: true });
+
+  // Mouse and pen, plus any touch the touch layer did not see.
+  document.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'touch') {
+      var now = (window.performance && performance.now) ? performance.now() : Date.now();
+      if (now - lastTouchAt < 700) return;
+    } else if (e.button !== 0) {
+      return;
+    }
+    var node = targetAt(e.clientX, e.clientY);
+    if (node) {
+      e.preventDefault();
+      fireTap(node, e);
+    }
+  }, { passive: false });
+
+  // Keyboard activation on desktop still works.
+  document.addEventListener('click', function (e) {
+    if (e.detail !== 0) return;            // keyboard activation only
+    var node = (e.target && e.target.closest) ? e.target.closest('[data-tap]') : null;
+    if (!node) node = targetAt(e.clientX, e.clientY);
+    if (node) { e.preventDefault(); fireTap(node, e); }
+  });
   function restartAnim(node, cls) {
     node.classList.remove(cls);
     void node.offsetWidth;
@@ -303,23 +355,55 @@
   }
 
   var gateRing = null;
-  function startGate() {
+  var gate = { timer: null, x: 0, y: 0, active: false };
+
+  function showRing() {
     if (gateRing) return;
     gateRing = document.createElement('div');
     gateRing.className = 'gate-ring';
     gateRing.innerHTML = '<div class="ring"></div>';
     document.body.appendChild(gateRing);
-    S.gateTimer = setTimeout(function () { stopGate(); openPanel(); }, 2000);
   }
-  function stopGate() {
-    if (S.gateTimer) { clearTimeout(S.gateTimer); S.gateTimer = null; }
+  function hideRing() {
     if (gateRing) { gateRing.remove(); gateRing = null; }
   }
+  function gateStart(x, y) {
+    if (gate.active) return;
+    gate.active = true; gate.x = x; gate.y = y;
+    showRing();
+    gate.timer = setTimeout(function () { gateStop(); openPanel(); }, 2000);
+  }
+  function gateMove(x, y) {
+    if (!gate.active) return;
+    var dx = x - gate.x, dy = y - gate.y;
+    if (Math.sqrt(dx * dx + dy * dy) > 48) gateStop();
+  }
+  function gateStop() {
+    gate.active = false;
+    if (gate.timer) { clearTimeout(gate.timer); gate.timer = null; }
+    hideRing();
+  }
 
-  onTap(lockBtn, startGate);
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
-    lockBtn.addEventListener(ev, stopGate);
+  lockBtn.addEventListener('touchstart', function (e) {
+    if (e.touches.length > 1) { gateStop(); return; }
+    var t = e.touches[0];
+    gateStart(t.clientX, t.clientY);
+  }, { passive: true });
+  lockBtn.addEventListener('touchmove', function (e) {
+    if (e.touches.length > 1) { gateStop(); return; }
+    var t = e.touches[0];
+    gateMove(t.clientX, t.clientY);
+  }, { passive: true });
+  lockBtn.addEventListener('touchend', gateStop, { passive: true });
+  lockBtn.addEventListener('touchcancel', gateStop, { passive: true });
+  lockBtn.addEventListener('mousedown', function (e) {
+    if (e.button !== 0) return;
+    gateStart(e.clientX, e.clientY);
   });
+  document.addEventListener('mousemove', function (e) { gateMove(e.clientX, e.clientY); });
+  document.addEventListener('mouseup', gateStop);
+  // a second finger anywhere ends the hold
+  document.addEventListener('touchstart', function (e) { if (e.touches.length > 1) gateStop(); }, { passive: true });
   onTap(muteBtn, function () { applyMuted(!S.muted); });
 
   Array.prototype.forEach.call(panel.querySelectorAll('[data-lang]'), function (b) {
