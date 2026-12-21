@@ -15,12 +15,12 @@ engine image result or from a source whose licence was not read.
 | img/rooster.webp | rooster | https://pixabay.com/photos/chicken-bird-landfowl-feathers-1314888/ | Pixabay Content License |
 | img/duck.webp | duck | https://pixabay.com/photos/duck-tufted-duck-bird-waterfowl-7938454/ | Pixabay Content License |
 | img/duckling.webp | duckling | https://pixabay.com/photos/duck-bird-beak-animal-nature-7829778/ | Pixabay Content License |
-| img/sheep.webp | sheep | https://pixabay.com/photos/sheep-animal-farm-mammal-rural-1822137/ | Pixabay Content License |
+| img/sheep.webp | sheep | https://pixabay.com/photos/lamb-farm-sheep-livestock-2216160/ | Pixabay Content License |
 | img/elephant.webp | elephant | https://pixabay.com/photos/nature-wildlife-animals-portrait-10019029/ | Pixabay Content License |
 
 Each image was background-removed with alpha matting (u2net), cleaned of stray fragments,
 edge-eroded and feathered to remove the background halo, trimmed to its subject and centred on a
-transparent 512x512 canvas at a uniform scale, then saved as WebP at quality 86 (about 207 KB for
-all seven).
+transparent 512x512 canvas at a uniform scale, then saved as WebP at quality 86. The sheep's base
+is feathered into the card rather than cut on a straight line.
 
 Voice clips are original generated audio made for this app; they are not from any third party.
