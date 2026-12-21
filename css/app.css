@@ -111,7 +111,7 @@ body{
 }
 
 /* game 3 */
-.g3-stage{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:14px;min-height:0;align-content:stretch}
+.g3-stage{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:14px;min-height:0;align-content:center;grid-auto-rows:min(58vh,430px)}
 .cover{
   border:0;border-radius:30px;padding:0;position:relative;overflow:hidden;cursor:pointer;
   background:linear-gradient(160deg,#B9A6F2,#8E7BE0);box-shadow:var(--shadow);
@@ -256,9 +256,9 @@ reveal svg{height:min(30vh,170px);width:auto;display:block;transform-origin:50% 
 .ph{display:block;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none;
     filter:drop-shadow(0 6px 10px rgba(74,59,42,.14))}
 .animal .ph{height:min(19vh,150px);width:auto;max-width:94%}
-.reveal .ph{height:min(28vh,165px);width:auto;max-width:94%}
-.g5-choice .ph{height:min(14vh,115px);width:auto;max-width:92%}
-.g5-target .ph{height:min(24vh,145px);width:auto;max-width:88%}
+.reveal .ph{height:min(34vh,230px);width:auto;max-width:94%}
+.g5-choice .ph{height:min(17vh,140px);width:auto;max-width:96%}
+.g5-target .ph{height:min(27vh,165px);width:auto;max-width:90%}
 
 /* ---------- gentle entrance ---------- */
 @keyframes enter{
