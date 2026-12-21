@@ -288,6 +288,7 @@ reveal svg{height:min(30vh,170px);width:auto;display:block;transform-origin:50% 
   position:absolute;left:50%;top:33%;transform:translate(-50%,-50%);
   width:min(62%,260px);will-change:transform;
 }
+.basket-animal{transition:opacity .25s ease}
 .basket-animal img{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 16px rgba(74,59,42,.16))}
 .basket-animal.idle img{animation:bob 3.2s ease-in-out infinite}
 @keyframes bob{
