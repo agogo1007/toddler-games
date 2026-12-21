@@ -100,7 +100,7 @@ body{
   transition:transform .1s ease;
 }
 .animal:active{transform:scale(.97)}
-animal svg{height:min(19vh,150px);width:auto;display:block;transform-origin:50% 90%}
+.animal svg{height:min(20vh,150px);width:auto;display:block;transform-origin:50% 90%}
 .animal.wiggle svg{animation:wiggle .55s ease}
 @keyframes wiggle{
   0%{transform:rotate(0) translateY(0)}
@@ -222,6 +222,7 @@ reveal svg{height:min(30vh,170px);width:auto;display:block;transform-origin:50% 
   .tile svg{width:min(58%,96px)}
   .end-btn{width:88px;height:88px}
 }
+.g3-slot:nth-child(2) .cover{background:linear-gradient(160deg,#F7B071,#E8914F)}
 .g3-slot{position:relative;border-radius:30px;background:rgba(255,255,255,.55);box-shadow:0 4px 0 rgba(74,59,42,.06);overflow:hidden}
 .g3-slot .reveal{position:absolute;inset:0}
 .g3-slot > .cover{position:absolute;inset:0;width:100%;height:100%}
@@ -244,3 +245,9 @@ reveal svg{height:min(30vh,170px);width:auto;display:block;transform-origin:50% 
 .animal:nth-child(1){background:linear-gradient(160deg,#EAF7FF,#CDEFFF)}
 .animal:nth-child(2){background:linear-gradient(160deg,#FFF8E4,#FFE7A8)}
 .animal:nth-child(3){background:linear-gradient(160deg,#F3EDFF,#DCD0FF)}
+
+/* covers look like a cloth thrown over something */
+.cover{background:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 12px,rgba(255,255,255,0) 12px 24px),linear-gradient(160deg,#A18DF0,#7A63D6);}
+.g3-slot:nth-child(2) .cover{background:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 12px,rgba(255,255,255,0) 12px 24px),linear-gradient(160deg,#F7B071,#E0813C);}
+.cover svg{display:none}
+.cover::before{content:'';position:absolute;top:-26px;inset-inline-end:-26px;width:64px;height:64px;background:rgba(255,248,234,.92);transform:rotate(45deg)}

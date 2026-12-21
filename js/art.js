@@ -85,12 +85,12 @@ const ART = (function () {
 
     /* ---------- covers, tiles, icons ---------- */
     blanket: wrap(
-      '<path d="M12 20c0-5 4-9 9-9h58c5 0 9 4 9 9v62c0 5-4 8-9 8H21c-5 0-9-3-9-8z" fill="#9E8BE8"/>' +
-      '<path d="M12 20c0-5 4-9 9-9h58c5 0 9 4 9 9v6H12z" fill="#B4A4F0"/>' +
-      '<path d="M70 26l18-14v14z" fill="#C9BCF7"/>' +
-      '<path d="M12 46c13 7 25-7 38 0s25-7 38 0" stroke="#C3B4FA" stroke-width="6" fill="none"/>' +
-      '<path d="M12 68c13 7 25-7 38 0s25-7 38 0" stroke="#C3B4FA" stroke-width="6" fill="none"/>' +
-      '<circle cx="34" cy="34" r="6" fill="#FFE066"/>'
+      '<path d="M10 18c0-4 3-7 7-7h66c4 0 7 3 7 7v54c0 3-1 5-3 6l-6 3 6 3 6 3c2 1 3 3 3 6v2H10z" fill="#9E8BE8"/>' +
+      '<path d="M10 18c0-4 3-7 7-7h66c4 0 7 3 7 7v5H10z" fill="#B4A4F0"/>' +
+      '<path d="M68 23l16-12v12z" fill="#CFC3FA"/>' +
+      '<path d="M10 40c13 6 25-6 38 0s25-6 38 0" stroke="#C3B4FA" stroke-width="5" fill="none"/>' +
+      '<path d="M10 60c13 6 25-6 38 0s25-6 38 0" stroke="#C3B4FA" stroke-width="5" fill="none"/>' +
+      '<circle cx="50" cy="30" r="6" fill="#FFE066"/>'
     ),
     hand: wrap(
       '<rect x="43" y="8" width="15" height="52" rx="7.5" fill="#FFC9A0"/>' +
