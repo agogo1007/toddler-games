@@ -18,7 +18,10 @@
 <div id="app">
   <div id="topbar">
     <button id="muteBtn" class="chip" type="button" aria-label="sound"></button>
-    <button id="lockBtn" class="chip" type="button" aria-label="parent"></button>
+    <div class="chip-cluster">
+      <button id="backBtn" class="chip" type="button" aria-label="back" hidden></button>
+      <button id="lockBtn" class="chip" type="button" aria-label="parent"></button>
+    </div>
   </div>
   <main id="screen" aria-live="polite"></main>
 </div>

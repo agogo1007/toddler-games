@@ -1,4 +1,4 @@
-var CACHE = 'al3abi-v3';
+var CACHE = 'al3abi-v4';
 var ASSETS = [
   './', './index.html', './css/app.css',
   './js/art.js', './js/audio.js', './js/app.js',

@@ -268,3 +268,16 @@ reveal svg{height:min(30vh,170px);width:auto;display:block;transform-origin:50% 
 }
 .enter{animation:enter .46s cubic-bezier(.2,.8,.3,1.15) both}
 @media (prefers-reduced-motion: reduce){ .enter{animation:none} }
+
+.chip-cluster{display:flex;gap:8px;align-items:center}
+#backBtn{background:#fff}
+#backBtn[hidden]{display:none}
+.ripple{
+  position:fixed;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,214,140,.55));
+  pointer-events:none;z-index:5;animation:ripple .55s ease-out forwards;
+}
+@keyframes ripple{
+  from{transform:scale(.4);opacity:.95}
+  to{transform:scale(3.2);opacity:0}
+}
