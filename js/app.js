@@ -2,43 +2,29 @@
   'use strict';
 
   var WORD_CLIP = {
-    ball: 'w_ball', star: 'w_star', duck: 'w_duck', flower: 'w_flower', car: 'w_car',
-    apple: 'w_apple', cat: 'w_cat', dog: 'w_dog', cow: 'w_cow', basket: 'w_basket',
-    rooster: 'w_rooster', sheep: 'w_sheep', elephant: 'w_elephant', duckling: 'w_duckling'
+    cat: 'w_cat', dog: 'w_dog', rooster: 'w_rooster', duck: 'w_duck',
+    duckling: 'w_duckling', sheep: 'w_sheep', elephant: 'w_elephant'
   };
   var ANIMALS = ['cat', 'dog', 'rooster', 'duck', 'duckling', 'sheep', 'elephant'];
-  var GAME_ORDER = ['1', '2', '3', '4', '5'];
 
   var S = {
     lang: localStorage.getItem('al3abi_lang') || 'ar',
     muted: localStorage.getItem('al3abi_muted') === '1',
-    taps: 0,
-    lastGame: 'home',
-    busy: false,
-    panelOpen: false,
-    helpless: 0,
-    helpTap: null
+    panelOpen: false
   };
 
   var screenEl = document.getElementById('screen');
   var muteBtn = document.getElementById('muteBtn');
   var lockBtn = document.getElementById('lockBtn');
-  var backBtn = document.getElementById('backBtn');
   var panel = document.getElementById('panel');
 
-  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function shuffle(arr) {
     var a = arr.slice();
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
-  function restartAnim(node, cls) {
-    node.classList.remove(cls);
-    void node.offsetWidth;
-    node.classList.add(cls);
-  }
 
-  /* ---------- input: any touch, anywhere ---------- */
+  /* ---------- input: any touch anywhere ---------- */
   var tapHandlers = new WeakMap();
   function onTap(node, fn) {
     node.setAttribute('data-tap', '1');
@@ -49,19 +35,16 @@
     if (!el || !el.closest) return null;
     return el.closest('[data-tap]');
   }
-  function fireTap(node, ev) {
-    S.helpless = 0;
-    var fn = tapHandlers.get(node);
-    if (fn) fn(ev);
-  }
-
   function handlePoint(x, y, ev) {
     var node = targetAt(x, y);
-    if (node) { fireTap(node, ev); return; }
+    if (node) {
+      var fn = tapHandlers.get(node);
+      if (fn) { fn(ev); return; }
+    }
     var el = document.elementFromPoint(x, y);
     if (el && el.closest && el.closest('#topbar')) return;
     if (!panel.hidden) return;
-    backgroundTap(x, y);
+    send();
   }
 
   var lastTouchAt = 0, gestureActive = false;
@@ -93,29 +76,12 @@
     if (e.detail !== 0) return;
     var node = (e.target && e.target.closest) ? e.target.closest('[data-tap]') : null;
     if (!node) node = targetAt(e.clientX, e.clientY);
-    if (node) { e.preventDefault(); fireTap(node, e); }
+    if (node) {
+      var fn = tapHandlers.get(node);
+      if (fn) { e.preventDefault(); fn(e); }
+    }
   });
 
-  /* ---------- gentle feedback for a tap that lands on nothing ---------- */
-  var audioCtx = null;
-  function blip() {
-    try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      var t = audioCtx.currentTime;
-      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(620, t);
-      o.frequency.exponentialRampToValueAtTime(900, t + 0.09);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.06, t + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
-      o.connect(g); g.connect(audioCtx.destination);
-      o.start(t); o.stop(t + 0.18);
-    } catch (err) {}
-  }
   function ripple(x, y) {
     var d = document.createElement('div');
     d.className = 'ripple';
@@ -124,30 +90,6 @@
     document.body.appendChild(d);
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 620);
   }
-  function backgroundTap(x, y) {
-    ripple(x, y);
-    if (!S.muted) blip();
-    if (typeof S.helpTap === 'function') S.helpTap();
-  }
-
-  /* ---------- idle timer, paused while the parent panel is open ---------- */
-  var idle = { remaining: 0, fn: null, timer: null };
-  function idleStop() {
-    if (idle.timer) { clearInterval(idle.timer); idle.timer = null; }
-    idle.fn = null;
-  }
-  function idleStart(ms, fn) {
-    idleStop();
-    idle.remaining = ms;
-    idle.fn = fn;
-    idle.timer = setInterval(function () {
-      if (S.panelOpen || document.hidden) return;
-      idle.remaining -= 200;
-      if (idle.remaining <= 0) { var f = idle.fn; idleStop(); if (f) f(); }
-    }, 200);
-  }
-
-  function setBack(show) { backBtn.hidden = !show; }
 
   /* ---------- audio + language ---------- */
   function applyLang(l) {
@@ -166,327 +108,118 @@
     paintPanel();
   }
 
-  var GAMES = { '1': game1, '2': game2, '3': game3, '4': game4, '5': game5 };
-  var rotation = 0;
+  /* ---------- the game ---------- */
+  var bag = [], lastAnimal = null, sent = 0, busy = false;
+  var animalEl = null, basketEl = null;
+  var praiseBag = [], lastPraise = null, idleTimer = null;
 
-  function openNext() {
-    var g = GAME_ORDER[rotation % GAME_ORDER.length];
-    rotation++;
-    GAMES[g]();
-  }
-
-  /* ---------- home ---------- */
-  function home() {
-    idleStop();
-    S.lastGame = 'home';
-    S.helpless = 0;
-    setBack(false);
-    screenEl.innerHTML =
-      '<div class="home-grid">' +
-        '<button class="tile t1 enter" type="button" data-g="1">' + ART.get('hand') + '</button>' +
-        '<button class="tile t2 enter" type="button" data-g="2">' + ART.get('ear') + '</button>' +
-        '<button class="tile t3 enter" type="button" data-g="3">' + ART.get('peek') + '</button>' +
-        '<button class="tile t4 enter" type="button" data-g="4">' + ART.get('send') + '</button>' +
-        '<button class="tile t5 wide enter" type="button" data-g="5">' + ART.get('twin') + '</button>' +
-      '</div>';
-    Array.prototype.forEach.call(screenEl.querySelectorAll('.tile'), function (tile) {
-      onTap(tile, function () {
-        var g = tile.getAttribute('data-g');
-        tile.style.transform = 'scale(.94)';
-        AUDIO.say('g' + g);
-        setTimeout(function () { tile.style.transform = ''; GAMES[g](); }, 380);
-      });
-    });
-    S.helpTap = function () { openNext(); };
-    idleStart(4000, function () { openNext(); });
-  }
-
-  /* ---------- game 1: tap and see ---------- */
-  function game1() {
-    idleStop();
-    S.lastGame = '1';
-    S.taps = 0;
-    S.helpless = 0;
-    setBack(true);
-    var objs = ['ball', 'star', 'duck', 'flower', 'car', 'apple'];
-
-    function progress() {
-      S.taps++;
-      if (S.taps >= 7 && !S.busy) {
-        S.busy = true;
-        setTimeout(function () { S.busy = false; endScreen('1'); }, 650);
+  function nextPraise() {
+    if (!praiseBag.length) {
+      praiseBag = shuffle(['praise1', 'praise2', 'praise3']);
+      if (praiseBag[0] === lastPraise && praiseBag.length > 1) {
+        var t = praiseBag[0]; praiseBag[0] = praiseBag[1]; praiseBag[1] = t;
       }
     }
-
-    screenEl.innerHTML = '<div class="stage"><div class="g1-grid">' +
-      objs.map(function (o, i) {
-        return '<button class="obj enter" style="animation-delay:' + (i * 70) + 'ms" type="button" data-obj="' + o + '">' + ART.get(o) + '</button>';
-      }).join('') + '</div></div>';
-    AUDIO.say('g1');
-    Array.prototype.forEach.call(screenEl.querySelectorAll('.obj'), function (btn) {
-      onTap(btn, function () {
-        AUDIO.say(WORD_CLIP[btn.getAttribute('data-obj')]);
-        restartAnim(btn, 'pop');
-        progress();
-      });
-    });
-    S.helpTap = progress;
+    lastPraise = praiseBag.shift();
+    return lastPraise;
   }
 
-  /* ---------- game 2: listen and choose ---------- */
-  function game2() {
-    idleStop();
-    S.lastGame = '2';
-    S.taps = 0;
-    S.helpless = 0;
-    setBack(true);
-
-    function progress() {
-      S.taps++;
-      if (S.taps >= 7 && !S.busy) {
-        S.busy = true;
-        AUDIO.say('bravo');
-        setTimeout(function () { S.busy = false; endScreen('2'); }, 1400);
-      } else if (S.taps % 3 === 0 && !S.busy) {
-        setTimeout(draw, 700);
-      }
-    }
-
-    function draw() {
-      var set = shuffle(ANIMALS).slice(0, 3);
-      screenEl.innerHTML = '<div class="stage"><div class="g2-list">' +
-        set.map(function (a, i) {
-          return '<button class="animal enter" style="animation-delay:' + (i * 90) + 'ms" type="button" data-a="' + a + '">' + ART.photo(a) + '</button>';
-        }).join('') + '</div></div>';
-      Array.prototype.forEach.call(screenEl.querySelectorAll('.animal'), function (btn) {
-        onTap(btn, function () {
-          AUDIO.say(WORD_CLIP[btn.getAttribute('data-a')]);
-          restartAnim(btn, 'wiggle');
-          progress();
-        });
-      });
-    }
-    draw();
-    AUDIO.say('g2');
-    S.helpTap = progress;
+  function instruction() {
+    if (S.lang !== 'ar' || !lastAnimal) return;
+    AUDIO.say('put_' + lastAnimal);
   }
 
-  /* ---------- game 3: where is the cat ---------- */
-  function game3() {
-    idleStop();
-    S.lastGame = '3';
-    S.helpless = 0;
-    setBack(true);
-    var lifted = 0, asked = false, found = 0;
-
-    function lift(cover) {
-      if (!cover || cover.classList.contains('lifted')) return;
-      cover.classList.add('lifted');
-      var rev = cover.parentElement.querySelector('.reveal');
-      rev.classList.remove('hidden');
-      restartAnim(rev, 'bounce');
-      AUDIO.say(WORD_CLIP[rev.getAttribute('data-a')]);
-      lifted++;
-      if (lifted >= 2 && !asked) {
-        asked = true;
-        setTimeout(function () {
-          AUDIO.say('g3');
-          var bar = screenEl.querySelector('.g3-ask');
-          if (bar) bar.classList.remove('hidden');
-        }, 900);
-      }
-    }
-
-    function pickCat(rev) {
-      if (!asked || !rev || rev.getAttribute('data-a') !== 'cat') return;
-      restartAnim(rev, 'bounce');
-      AUDIO.say('bravo');
-      found++;
-      setTimeout(function () {
-        if (found >= 2) { endScreen('3'); } else { build(); }
-      }, 1100);
-    }
-
-    function build() {
-      lifted = 0; asked = false;
-      var sides = Math.random() < 0.5 ? ['cat', 'duck'] : ['duck', 'cat'];
-      screenEl.innerHTML = '<div class="stage"><div class="g3-stage">' +
-        sides.map(function (a) {
-          return '<div class="g3-slot">' +
-            '<button class="reveal hidden enter" type="button" data-a="' + a + '">' + ART.photo(a) + '</button>' +
-            '<button class="cover" type="button">' + ART.get('blanket') + '</button>' +
-          '</div>';
-        }).join('') + '</div>' +
-        '<div class="g3-ask hidden"><button type="button" class="ask-replay">' + ART.get('sound') + '</button></div>' +
-        '</div>';
-
-      var askBtn = screenEl.querySelector('.ask-replay');
-      onTap(askBtn, function () { if (asked) AUDIO.say('g3'); });
-
-      Array.prototype.forEach.call(screenEl.querySelectorAll('.cover'), function (cover) {
-        onTap(cover, function () { lift(cover); });
-      });
-      Array.prototype.forEach.call(screenEl.querySelectorAll('.reveal'), function (rev) {
-        onTap(rev, function () {
-          if (!asked) return;
-          restartAnim(rev, 'bounce');
-          if (rev.getAttribute('data-a') === 'cat') {
-            pickCat(rev);
-          }
-        });
-      });
-    }
-
-    S.helpTap = function () {
-      S.helpless++;
-      if (S.helpless < 2) return;
-      S.helpless = 0;
-      if (!asked) {
-        var next = screenEl.querySelector('.cover:not(.lifted)');
-        if (next) lift(next);
-      } else {
-        pickCat(screenEl.querySelector('.reveal[data-a="cat"]'));
-      }
-    };
-    build();
+  function armIdle() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(function () {
+      instruction();
+      armIdle();
+    }, 6000);
   }
 
-  /* ---------- game 4: into the basket ---------- */
-  function game4() {
-    idleStop();
-    S.lastGame = '4';
-    S.taps = 0;
-    S.helpless = 0;
-    setBack(true);
-    screenEl.innerHTML = '<div class="stage"><div class="g4-stage">' +
-      '<div class="g4-basket">' + ART.get('basket') + '</div>' +
-      '<div class="g4-fruit">' + ART.get('apple') + '</div>' +
+  function nextAnimal() {
+    if (!bag.length) {
+      bag = shuffle(ANIMALS);
+      if (bag[0] === lastAnimal && bag.length > 1) { var t = bag[0]; bag[0] = bag[1]; bag[1] = t; }
+    }
+    var a = bag.shift();
+    if (a === lastAnimal && bag.length) { bag.push(a); a = bag.shift(); }
+    lastAnimal = a;
+    return a;
+  }
+
+  function startGame() {
+    screenEl.innerHTML = '<div class="stage"><div class="basket-stage">' +
+      '<div class="basket-animal idle"></div>' +
+      '<div class="basket-basket">' + ART.get('basket') + '</div>' +
       '</div></div>';
-    AUDIO.say('g4');
-    var fruit = screenEl.querySelector('.g4-fruit');
-    var basket = screenEl.querySelector('.g4-basket');
-    var flying = false;
-
-    function send() {
-      if (flying) return;
-      flying = true;
-      AUDIO.say('w_apple');
-      restartAnim(fruit, 'pop');
-      var f = fruit.getBoundingClientRect();
-      var b = basket.getBoundingClientRect();
-      var dx = (b.left + b.width / 2) - (f.left + f.width / 2);
-      var dy = (b.top + b.height * 0.32) - (f.top + f.height / 2);
-      setTimeout(function () {
-        fruit.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.5)';
-        fruit.classList.add('sent');
-      }, 140);
-      setTimeout(function () { AUDIO.say('w_basket'); }, 560);
-      setTimeout(function () {
-        fruit.style.transition = 'none';
-        fruit.style.transform = 'none';
-        fruit.classList.remove('sent', 'pop');
-        void fruit.offsetWidth;
-        fruit.style.transition = '';
-        flying = false;
-        S.taps++;
-        if (S.taps >= 6) { endScreen('4'); }
-      }, 1150);
-    }
-
-    onTap(fruit, send);
-    S.helpTap = function () {
-      S.helpless++;
-      if (S.helpless < 2) return;
-      S.helpless = 0;
-      send();
-    };
+    animalEl = screenEl.querySelector('.basket-animal');
+    basketEl = screenEl.querySelector('.basket-basket');
+    spawn();
   }
 
-  /* ---------- game 5: the same ---------- */
-  function game5() {
-    idleStop();
-    S.lastGame = '5';
-    S.helpless = 0;
-    setBack(true);
-    var pool = ANIMALS.slice();
-    var rounds = [2, 3, 3];
-    var idx = 0;
+  function spawn() {
+    var a = nextAnimal();
+    animalEl.innerHTML = ART.photo(a);
+    animalEl.setAttribute('data-animal', a);
+    animalEl.classList.add('idle');
+    animalEl.style.opacity = '1';
+    animalEl.style.left = '50%';
+    animalEl.style.top = '33%';
+    AUDIO.stopAll();
+    instruction();
+    armIdle();
+  }
 
-    function round() {
-      if (idx >= rounds.length) { endScreen('5'); return; }
-      var n = rounds[idx];
-      var target = pick(pool);
-      var others = shuffle(pool.filter(function (x) { return x !== target; })).slice(0, n - 1);
-      var choices = shuffle([target].concat(others));
-      screenEl.innerHTML = '<div class="stage"><div class="g5-wrap">' +
-        '<div class="g5-target enter">' + ART.photo(target) + '</div>' +
-        '<div class="g5-choices ' + (n === 2 ? 'two' : 'three') + '">' +
-          choices.map(function (c, i) {
-            return '<button class="g5-choice enter" style="animation-delay:' + (i * 80) + 'ms" type="button" data-c="' + c + '">' + ART.photo(c) + '</button>';
-          }).join('') +
-        '</div></div></div>';
-      if (idx === 0) AUDIO.say('g5');
-      var done = false;
+  function send() {
+    if (busy || !animalEl || !basketEl) return;
+    busy = true;
+    clearTimeout(idleTimer);
+    AUDIO.stopAll();          // the instruction stops the moment she taps
+    var name = animalEl.getAttribute('data-animal');
 
-      function choose(btn) {
-        if (done || !btn) return;
-        done = true;
-        restartAnim(btn, 'hit');
-        AUDIO.say('bravo');
-        idx++;
-        setTimeout(round, 950);
+    var ar = animalEl.getBoundingClientRect();
+    var br = basketEl.getBoundingClientRect();
+    var dx = (br.left + br.width / 2) - (ar.left + ar.width / 2);
+    var dy = (br.top + br.height * 0.34) - (ar.top + ar.height / 2);
+
+    animalEl.classList.remove('idle');
+    var anim = null;
+    if (animalEl.animate) {
+      anim = animalEl.animate([
+        { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)' },
+        { transform: 'translate(calc(-50% + ' + (dx * 0.5) + 'px), calc(-50% + ' + (dy * 0.45 - 80) + 'px)) scale(.8) rotate(-9deg)', offset: 0.55 },
+        { transform: 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(.34) rotate(7deg)' }
+      ], { duration: 540, easing: 'cubic-bezier(.35,0,.65,.6)', fill: 'forwards' });
+    }
+
+    function landed() {
+      basketEl.classList.remove('pop');
+      void basketEl.offsetWidth;
+      basketEl.classList.add('pop');
+      animalEl.style.opacity = '0';
+      sent++;
+      AUDIO.stopAll();
+      AUDIO.say(WORD_CLIP[name]);
+      var pause = 900;
+      if (S.lang === 'ar') {
+        setTimeout(function () { AUDIO.say(nextPraise()); }, 1000);
+        pause = 2200;
       }
-
-      Array.prototype.forEach.call(screenEl.querySelectorAll('.g5-choice'), function (btn) {
-        onTap(btn, function () {
-          if (done) return;
-          if (btn.getAttribute('data-c') === target) {
-            choose(btn);
-          } else {
-            restartAnim(btn, 'miss');
-          }
-        });
-      });
-
-      S.helpTap = function () {
-        S.helpless++;
-        if (S.helpless < 2) return;
-        S.helpless = 0;
-        var hit = null;
-        Array.prototype.forEach.call(screenEl.querySelectorAll('.g5-choice'), function (b) {
-          if (b.getAttribute('data-c') === target) hit = b;
-        });
-        choose(hit);
-      };
+      setTimeout(function () {
+        spawn();
+        busy = false;
+      }, pause);
     }
-    round();
+
+    if (anim && anim.finished) {
+      anim.finished.then(landed).catch(landed);
+    } else {
+      setTimeout(landed, 560);
+    }
   }
 
-  /* ---------- end screen: never a dead end ---------- */
-  function endScreen(game) {
-    S.lastGame = game || S.lastGame;
-    S.helpless = 0;
-    setBack(true);
-    AUDIO.say('end');
-    screenEl.innerHTML = '<div class="end-wrap">' +
-      '<div class="end-shapes"><span></span><span></span><span></span><span></span></div>' +
-      '<div class="end-friend">' + ART.get('cat') + '</div>' +
-      '<div class="end-actions">' +
-        '<button class="end-btn" type="button" data-act="again">' + ART.get('restart') + '</button>' +
-        '<button class="end-btn" type="button" data-act="home">' + ART.get('home') + '</button>' +
-      '</div></div>';
-    Array.prototype.forEach.call(screenEl.querySelectorAll('.end-btn'), function (btn) {
-      onTap(btn, function () {
-        if (btn.getAttribute('data-act') === 'again' && GAMES[S.lastGame]) {
-          GAMES[S.lastGame]();
-        } else {
-          home();
-        }
-      });
-    });
-    S.helpTap = function () { if (GAMES[S.lastGame]) { GAMES[S.lastGame](); } else { home(); } };
-    idleStart(3000, S.helpTap);
-  }
+  onTap(screenEl, function () { send(); });
 
   /* ---------- parent gate ---------- */
   function openPanel() { panel.hidden = false; S.panelOpen = true; paintPanel(); }
@@ -531,8 +264,6 @@
 
   /* ---------- wiring ---------- */
   lockBtn.innerHTML = ART.get('lock');
-  backBtn.innerHTML = ART.get('home');
-  onTap(backBtn, function () { AUDIO.say('g1'); home(); });
   onTap(muteBtn, function () { applyMuted(!S.muted); });
 
   lockBtn.addEventListener('touchstart', function (e) {
@@ -569,7 +300,7 @@
 
   applyLang(S.lang);
   applyMuted(S.muted);
-  home();
+  startGame();
 
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
     window.addEventListener('load', function () {

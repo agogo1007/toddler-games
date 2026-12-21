@@ -281,3 +281,28 @@ reveal svg{height:min(30vh,170px);width:auto;display:block;transform-origin:50% 
   from{transform:scale(.4);opacity:.95}
   to{transform:scale(3.2);opacity:0}
 }
+
+/* ---------- the one game: animal into the basket ---------- */
+.basket-stage{flex:1;position:relative;min-height:0}
+.basket-animal{
+  position:absolute;left:50%;top:33%;transform:translate(-50%,-50%);
+  width:min(62%,260px);will-change:transform;
+}
+.basket-animal img{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 16px rgba(74,59,42,.16))}
+.basket-animal.idle img{animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{
+  0%,100%{transform:translateY(0) rotate(-1deg)}
+  50%{transform:translateY(-8px) rotate(1deg)}
+}
+.basket-basket{
+  position:absolute;left:50%;bottom:7%;transform:translateX(-50%);
+  width:min(54%,230px);
+}
+.basket-basket svg{width:100%;height:auto;display:block}
+.basket-basket.pop{animation:basketPop .5s ease}
+@keyframes basketPop{
+  0%{transform:translateX(-50%) scale(1)}
+  35%{transform:translateX(-50%) scale(1.12,.9)}
+  70%{transform:translateX(-50%) scale(.97,1.04)}
+  100%{transform:translateX(-50%) scale(1)}
+}
