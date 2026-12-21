@@ -10,7 +10,7 @@
 html,body{height:100%;margin:0;padding:0}
 body{
   font-family:"Noto Kufi Arabic","Noto Naskh Arabic",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  background:radial-gradient(120% 90% at 50% 0%,#FFFDF6 0%,var(--cream) 45%,var(--sand) 100%);
+  background:radial-gradient(120% 85% at 50% 0%,#FFF9EC 0%,#FFF0D6 42%,#FBDDB6 100%);
   color:var(--ink);
   overflow:hidden;
   overscroll-behavior:none;
@@ -251,3 +251,20 @@ reveal svg{height:min(30vh,170px);width:auto;display:block;transform-origin:50% 
 .g3-slot:nth-child(2) .cover{background:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 12px,rgba(255,255,255,0) 12px 24px),linear-gradient(160deg,#F7B071,#E0813C);}
 .cover svg{display:none}
 .cover::before{content:'';position:absolute;top:-26px;inset-inline-end:-26px;width:64px;height:64px;background:rgba(255,248,234,.92);transform:rotate(45deg)}
+
+/* ---------- photo art ---------- */
+.ph{display:block;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none;
+    filter:drop-shadow(0 6px 10px rgba(74,59,42,.14))}
+.animal .ph{height:min(19vh,150px);width:auto;max-width:94%}
+.reveal .ph{height:min(28vh,165px);width:auto;max-width:94%}
+.g5-choice .ph{height:min(14vh,115px);width:auto;max-width:92%}
+.g5-target .ph{height:min(24vh,145px);width:auto;max-width:88%}
+
+/* ---------- gentle entrance ---------- */
+@keyframes enter{
+  from{opacity:0;transform:scale(.86) translateY(12px)}
+  60%{opacity:1}
+  to{opacity:1;transform:scale(1) translateY(0)}
+}
+.enter{animation:enter .46s cubic-bezier(.2,.8,.3,1.15) both}
+@media (prefers-reduced-motion: reduce){ .enter{animation:none} }

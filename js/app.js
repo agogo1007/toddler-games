@@ -3,8 +3,11 @@
 
   var WORD_CLIP = {
     ball: 'w_ball', star: 'w_star', duck: 'w_duck', flower: 'w_flower', car: 'w_car',
-    apple: 'w_apple', cat: 'w_cat', dog: 'w_dog', cow: 'w_cow', basket: 'w_basket'
+    apple: 'w_apple', cat: 'w_cat', dog: 'w_dog', cow: 'w_cow', basket: 'w_basket',
+    rooster: 'w_rooster', sheep: 'w_sheep', elephant: 'w_elephant', duckling: 'w_duckling'
   };
+
+  var ANIMALS = ['cat', 'dog', 'rooster', 'duck', 'duckling', 'sheep', 'elephant'];
 
   var S = {
     lang: localStorage.getItem('al3abi_lang') || 'ar',
@@ -61,11 +64,11 @@
     S.lastGame = 'home';
     screenEl.innerHTML =
       '<div class="home-grid">' +
-        '<button class="tile t1" type="button" data-g="1">' + ART.get('hand') + '</button>' +
-        '<button class="tile t2" type="button" data-g="2">' + ART.get('ear') + '</button>' +
-        '<button class="tile t3" type="button" data-g="3">' + ART.get('peek') + '</button>' +
-        '<button class="tile t4" type="button" data-g="4">' + ART.get('send') + '</button>' +
-        '<button class="tile t5 wide" type="button" data-g="5">' + ART.get('twin') + '</button>' +
+        '<button class="tile t1 enter" type="button" data-g="1">' + ART.get('hand') + '</button>' +
+        '<button class="tile t2 enter" type="button" data-g="2">' + ART.get('ear') + '</button>' +
+        '<button class="tile t3 enter" type="button" data-g="3">' + ART.get('peek') + '</button>' +
+        '<button class="tile t4 enter" type="button" data-g="4">' + ART.get('send') + '</button>' +
+        '<button class="tile t5 wide enter" type="button" data-g="5">' + ART.get('twin') + '</button>' +
       '</div>';
     Array.prototype.forEach.call(screenEl.querySelectorAll('.tile'), function (tile) {
       onTap(tile, function () {
@@ -85,8 +88,8 @@
     S.taps = 0;
     var objs = ['ball', 'star', 'duck', 'flower', 'car', 'apple'];
     screenEl.innerHTML = '<div class="stage"><div class="g1-grid">' +
-      objs.map(function (o) {
-        return '<button class="obj" type="button" data-obj="' + o + '">' + ART.get(o) + '</button>';
+      objs.map(function (o, i) {
+        return '<button class="obj enter" style="animation-delay:' + (i * 70) + 'ms" type="button" data-obj="' + o + '">' + ART.get(o) + '</button>';
       }).join('') + '</div></div>';
     AUDIO.say('g1');
     Array.prototype.forEach.call(screenEl.querySelectorAll('.obj'), function (btn) {
@@ -103,20 +106,32 @@
   function game2() {
     S.lastGame = '2';
     S.taps = 0;
-    var animals = ['cat', 'dog', 'cow'];
-    screenEl.innerHTML = '<div class="stage"><div class="g2-list">' +
-      animals.map(function (a) {
-        return '<button class="animal" type="button" data-a="' + a + '">' + ART.get(a) + '</button>';
-      }).join('') + '</div></div>';
-    AUDIO.say('g2');
-    Array.prototype.forEach.call(screenEl.querySelectorAll('.animal'), function (btn) {
-      onTap(btn, function () {
-        AUDIO.say(WORD_CLIP[btn.getAttribute('data-a')]);
-        restartAnim(btn, 'wiggle');
-        S.taps++;
-        if (S.taps >= 7 && !S.busy) { S.busy = true; setTimeout(function () { S.busy = false; endScreen('2'); }, 650); }
+    var round = 0;
+
+    function draw() {
+      var set = shuffle(ANIMALS).slice(0, 3);
+      screenEl.innerHTML = '<div class="stage"><div class="g2-list">' +
+        set.map(function (a, i) {
+          return '<button class="animal enter" style="animation-delay:' + (i * 90) + 'ms" type="button" data-a="' + a + '">' + ART.photo(a) + '</button>';
+        }).join('') + '</div></div>';
+      Array.prototype.forEach.call(screenEl.querySelectorAll('.animal'), function (btn) {
+        onTap(btn, function () {
+          AUDIO.say(WORD_CLIP[btn.getAttribute('data-a')]);
+          restartAnim(btn, 'wiggle');
+          S.taps++;
+          if (S.taps >= 7 && !S.busy) {
+            S.busy = true;
+            setTimeout(function () { S.busy = false; AUDIO.say('bravo'); }, 500);
+            setTimeout(function () { endScreen('2'); }, 1400);
+          } else if (S.taps % 3 === 0) {
+            round++;
+            setTimeout(draw, 700);
+          }
+        });
       });
-    });
+    }
+    draw();
+    AUDIO.say('g2');
   }
 
   function game3() {
@@ -129,7 +144,7 @@
       screenEl.innerHTML = '<div class="stage"><div class="g3-stage">' +
         sides.map(function (a) {
           return '<div class="g3-slot">' +
-            '<button class="reveal hidden" type="button" data-a="' + a + '">' + ART.get(a) + '</button>' +
+            '<button class="reveal hidden enter" type="button" data-a="' + a + '">' + ART.photo(a) + '</button>' +
             '<button class="cover" type="button">' + ART.get('blanket') + '</button>' +
           '</div>';
         }).join('') + '</div>' +
@@ -217,7 +232,7 @@
 
   function game5() {
     S.lastGame = '5';
-    var pool = ['flower', 'car', 'star', 'apple', 'ball', 'duck'];
+    var pool = ANIMALS.slice();
     var rounds = [2, 3, 3];
     var idx = 0;
 
@@ -228,10 +243,10 @@
       var others = shuffle(pool.filter(function (x) { return x !== target; })).slice(0, n - 1);
       var choices = shuffle([target].concat(others));
       screenEl.innerHTML = '<div class="stage"><div class="g5-wrap">' +
-        '<div class="g5-target">' + ART.get(target) + '</div>' +
+        '<div class="g5-target enter">' + ART.photo(target) + '</div>' +
         '<div class="g5-choices ' + (n === 2 ? 'two' : 'three') + '">' +
-          choices.map(function (c) {
-            return '<button class="g5-choice" type="button" data-c="' + c + '">' + ART.get(c) + '</button>';
+          choices.map(function (c, i) {
+            return '<button class="g5-choice enter" style="animation-delay:' + (i * 80) + 'ms" type="button" data-c="' + c + '">' + ART.photo(c) + '</button>';
           }).join('') +
         '</div></div></div>';
       if (idx === 0) AUDIO.say('g5');

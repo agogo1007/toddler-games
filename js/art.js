@@ -157,6 +157,7 @@ const ART = (function () {
   };
 
   return {
+    photo: function (name) { return '<img class="ph" src="img/' + name + '.webp" alt="" draggable="false">'; },
     get(name) { return parts[name] || wrap('<circle cx="50" cy="50" r="36" fill="#E7DCC8"/>'); },
     has(name) { return !!parts[name]; }
   };
