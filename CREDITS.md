@@ -13,7 +13,7 @@ engine image result or from a source whose licence was not read.
 | img/cat.webp | cat | https://pixabay.com/photos/cat-domestic-cat-animal-portrait-9734651/ | Pixabay Content License |
 | img/dog.webp | dog | https://pixabay.com/photos/maltese-dog-puppy-small-dog-1123016/ | Pixabay Content License |
 | img/rooster.webp | rooster | https://pixabay.com/photos/chicken-bird-landfowl-feathers-1314888/ | Pixabay Content License |
-| img/duck.webp | duck | https://pixabay.com/photos/duck-tufted-duck-bird-waterfowl-7938454/ | Pixabay Content License |
+| img/duck.webp | duck | https://pixabay.com/photos/duck-mallard-water-bird-female-4306086/ | Pixabay Content License |
 | img/duckling.webp | duckling | https://pixabay.com/photos/duck-bird-beak-animal-nature-7829778/ | Pixabay Content License |
 | img/sheep.webp | sheep | https://pixabay.com/photos/lamb-farm-sheep-livestock-2216160/ | Pixabay Content License |
 | img/elephant.webp | elephant | https://pixabay.com/photos/elephant-namibia-infant-water-5015980/ | Pixabay Content License |
